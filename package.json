@@ -8,7 +8,10 @@
     "examples/*"
   ],
   "resolutions": {
-    "@ktruckenmiller/argo8s-core": "^0.1.0"
+    "@ktruckenmiller/argo8s-core": "^0.1.0",
+    "brace-expansion": "^2.0.3",
+    "minimatch": "^9.0.7",
+    "yaml": "^2.8.3"
   },
   "scripts": {
     "build": "yarn workspaces run build",

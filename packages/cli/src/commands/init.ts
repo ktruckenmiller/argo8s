@@ -118,8 +118,8 @@ const PACKAGE_JSON_TEMPLATE = `{
   },
   "dependencies": {
     "@ktruckenmiller/argo8s-core": "^0.1.0",
-    "cdk8s": "^2.0.0",
-    "cdk8s-plus-32": "^2.0.0",
+    "cdk8s": "^2.70.61",
+    "cdk8s-plus-32": "^2.5.0",
     "constructs": "^10.0.0"
   },
   "devDependencies": {

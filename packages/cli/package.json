@@ -18,7 +18,6 @@
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "keywords": [
-    "cdk8s",
     "kubernetes",
     "cli",
     "argo-cd",
@@ -44,13 +43,9 @@
   },
   "dependencies": {
     "@ktruckenmiller/argo8s-core": "^0.1.0",
-    "cdk8s": "^2.0.0",
-    "cdk8s-plus-32": "^2.0.0",
-    "constructs": "^10.0.0",
     "commander": "^11.1.0",
     "chalk": "^4.1.2",
-    "diff": "^5.1.0",
-    "yaml": "^2.3.4"
+    "diff": "^5.2.2"
   },
   "devDependencies": {
     "@types/diff": "^5.0.9",
