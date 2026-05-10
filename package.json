@@ -1,0 +1,39 @@
+{
+  "name": "argo8s",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "resolutions": {
+    "@ktruckenmiller/argo8s-core": "^0.1.0"
+  },
+  "scripts": {
+    "build": "yarn workspaces run build",
+    "test": "yarn workspaces run test",
+    "clean": "yarn workspaces run clean && rm -rf node_modules",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "yarn build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.3.3",
+    "tsup": "^8.0.1",
+    "vitest": "^1.2.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ktruckenmiller/argo8s.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ktruckenmiller/argo8s/issues"
+  },
+  "homepage": "https://github.com/ktruckenmiller/argo8s#readme"
+}

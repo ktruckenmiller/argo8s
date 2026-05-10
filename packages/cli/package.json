@@ -1,0 +1,61 @@
+{
+  "name": "@ktruckenmiller/argo8s",
+  "version": "0.1.0",
+  "description": "CLI for managing CDK8s ApplicationSets with standardized workflows",
+  "main": "./dist/index.js",
+  "bin": {
+    "a8s": "./dist/cli.js",
+    "argo8s": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "tsc --noEmit",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "keywords": [
+    "cdk8s",
+    "kubernetes",
+    "cli",
+    "argo-cd",
+    "applicationset"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ktruckenmiller/argo8s.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/ktruckenmiller/argo8s/issues"
+  },
+  "homepage": "https://github.com/ktruckenmiller/argo8s/tree/main/packages/cli#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@ktruckenmiller/argo8s-core": "^0.1.0",
+    "cdk8s": "^2.0.0",
+    "cdk8s-plus-32": "^2.0.0",
+    "constructs": "^10.0.0",
+    "commander": "^11.1.0",
+    "chalk": "^4.1.2",
+    "diff": "^5.1.0",
+    "yaml": "^2.3.4"
+  },
+  "devDependencies": {
+    "@types/diff": "^5.0.9",
+    "@types/node": "^24.0.0",
+    "tsup": "^8.0.1",
+    "typescript": "^5.3.3"
+  }
+}

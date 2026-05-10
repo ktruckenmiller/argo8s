@@ -1,0 +1,74 @@
+{
+  "name": "@ktruckenmiller/argo8s-core",
+  "version": "0.1.0",
+  "description": "Opinionated CDK8s library for Argo CD ApplicationSets with standardized patterns",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.mjs",
+      "require": "./dist/schema.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "keywords": [
+    "cdk8s",
+    "kubernetes",
+    "argo-cd",
+    "applicationset",
+    "gitops"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ktruckenmiller/argo8s.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/ktruckenmiller/argo8s/issues"
+  },
+  "homepage": "https://github.com/ktruckenmiller/argo8s/tree/main/packages/core#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "peerDependencies": {
+    "cdk8s": "^2.0.0",
+    "cdk8s-plus-32": "^2.0.0",
+    "constructs": "^10.0.0"
+  },
+  "dependencies": {
+    "yaml": "^2.3.4",
+    "zod": "^3.22.4",
+    "zod-to-json-schema": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "cdk8s": "^2.0.0",
+    "cdk8s-plus-32": "^2.0.0",
+    "constructs": "^10.0.0",
+    "tsup": "^8.0.1",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.2"
+  }
+}

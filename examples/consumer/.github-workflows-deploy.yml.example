@@ -1,0 +1,48 @@
+# Example workflow for consumers
+# Copy this to .github/workflows/deploy.yml in your project
+
+name: Deploy CDK8s Application
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy Application
+    uses: ktruckenmiller/argo8s/.github/workflows/reusable-appset.yml@main
+    with:
+      # Required: Name of your application
+      app_name: example-app
+      
+      # Optional: Environments to deploy (comma-separated)
+      environments: development,production
+      
+      # Optional: Directory containing your CDK8s app
+      app_dir: .
+      
+      # Optional: Path to config file
+      config_path: ./argo8s.env
+      
+      # Optional: Node.js version
+      node_version: '24'
+      
+      # Optional: Enable promotion to GitOps repo (only on main branch)
+      enable_promotion: ${{ github.ref == 'refs/heads/main' }}
+      
+      # Optional: GitOps repository (org/repo format)
+      gitops_repo: ktruckenmiller/gitops-repo
+      
+      # Optional: Subdirectory in GitOps repo
+      gitops_subdir: applicationsets
+      
+    secrets:
+      # Required if enable_promotion is true
+      GITOPS_PAT: ${{ secrets.GITOPS_PAT }}

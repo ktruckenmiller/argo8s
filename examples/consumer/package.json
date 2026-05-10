@@ -1,0 +1,29 @@
+{
+  "name": "example-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.ts",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "tsc --noEmit",
+    "synth": "ts-node main.ts",
+    "synth:development": "ENV=development ts-node main.ts",
+    "synth:production": "ENV=production ts-node main.ts",
+    "validate": "a8s validate",
+    "diff": "a8s diff --from development --to production"
+  },
+  "dependencies": {
+    "@ktruckenmiller/argo8s-core": "^0.1.0",
+    "cdk8s": "^2.0.0",
+    "cdk8s-plus-32": "^2.0.0",
+    "constructs": "^10.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2",
+    "@types/node": "^24.0.0"
+  }
+}

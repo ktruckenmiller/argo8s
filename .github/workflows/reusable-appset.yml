@@ -1,0 +1,264 @@
+name: Reusable CDK8s ApplicationSet Workflow
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: 'Node.js version to use'
+        required: false
+        type: string
+        default: '24'
+      app_name:
+        description: 'Name of the application'
+        required: true
+        type: string
+      environments:
+        description: 'Comma-separated list of environments (e.g., development,production)'
+        required: false
+        type: string
+        default: 'development,production'
+      app_dir:
+        description: 'Directory containing the CDK8s app'
+        required: false
+        type: string
+        default: '.'
+      config_path:
+        description: 'Path to argo8s.env config file'
+        required: false
+        type: string
+        default: './argo8s.env'
+      argo8s_version:
+        description: 'Version of @ktruckenmiller/argo8s to use'
+        required: false
+        type: string
+        default: 'latest'
+      gitops_repo:
+        description: 'GitOps repository (org/repo)'
+        required: false
+        type: string
+        default: ''
+      gitops_subdir:
+        description: 'Subdirectory in GitOps repo'
+        required: false
+        type: string
+        default: 'applicationsets'
+      enable_promotion:
+        description: 'Enable automatic promotion to GitOps repo'
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      GITOPS_PAT:
+        description: 'GitHub PAT for GitOps repo access'
+        required: false
+    outputs:
+      manifest_artifact:
+        description: 'Name of the artifact containing generated manifests'
+        value: ${{ jobs.generate.outputs.artifact_name }}
+
+jobs:
+  validate:
+    name: Validate Configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: 'yarn'
+          cache-dependency-path: ${{ inputs.app_dir }}/yarn.lock
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.app_dir }}
+        run: yarn install --frozen-lockfile
+
+      - name: Validate configuration
+        working-directory: ${{ inputs.app_dir }}
+        env:
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: yarn a8s validate --config "$CONFIG_PATH"
+
+  generate:
+    name: Generate Manifests
+    runs-on: ubuntu-latest
+    needs: validate
+    outputs:
+      artifact_name: ${{ steps.set-output.outputs.artifact_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: 'yarn'
+          cache-dependency-path: ${{ inputs.app_dir }}/yarn.lock
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.app_dir }}
+        run: yarn install --frozen-lockfile
+
+      - name: Generate manifests for all environments
+        working-directory: ${{ inputs.app_dir }}
+        env:
+          ENVIRONMENTS: ${{ inputs.environments }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: |
+          IFS=',' read -ra ENVS <<< "$ENVIRONMENTS"
+          for env in "${ENVS[@]}"; do
+            echo "Generating manifests for $env..."
+            ENV="$env" CONFIG_PATH="$CONFIG_PATH" yarn synth
+          done
+
+      - name: Set artifact name
+        id: set-output
+        run: echo "artifact_name=manifests-${{ inputs.app_name }}-${{ github.run_number }}" >> $GITHUB_OUTPUT
+
+      - name: Upload manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifests-${{ inputs.app_name }}-${{ github.run_number }}
+          path: ${{ inputs.app_dir }}/dist/
+          retention-days: 30
+
+  diff:
+    name: Generate Environment Diffs
+    runs-on: ubuntu-latest
+    needs: generate
+    if: contains(inputs.environments, ',')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download manifests
+        uses: actions/download-artifact@v4
+        with:
+          name: manifests-${{ inputs.app_name }}-${{ github.run_number }}
+          path: ${{ inputs.app_dir }}/dist/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: 'yarn'
+          cache-dependency-path: ${{ inputs.app_dir }}/yarn.lock
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.app_dir }}
+        run: yarn install --frozen-lockfile
+
+      - name: Generate diffs
+        id: diff
+        working-directory: ${{ inputs.app_dir }}
+        env:
+          ENVIRONMENTS: ${{ inputs.environments }}
+        run: |
+          IFS=',' read -ra ENVS <<< "$ENVIRONMENTS"
+          for ((i=0; i<${#ENVS[@]}-1; i++)); do
+            from="${ENVS[i]}"
+            to="${ENVS[i+1]}"
+            echo "Generating diff from $from to $to..."
+            yarn a8s diff --from "$from" --to "$to" --out ./dist --markdown || true
+          done
+
+      - name: Upload diff reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: diffs-${{ inputs.app_name }}-${{ github.run_number }}
+          path: ${{ inputs.app_dir }}/dist/diff-*.md
+          retention-days: 30
+
+      - name: Comment PR with diff
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const distDir = path.join('${{ inputs.app_dir }}', 'dist');
+            const diffFiles = fs.readdirSync(distDir).filter(f => f.startsWith('diff-') && f.endsWith('.md'));
+            
+            if (diffFiles.length > 0) {
+              let comment = '## 🔍 Deployment Diff Report\n\n';
+              for (const file of diffFiles) {
+                const content = fs.readFileSync(path.join(distDir, file), 'utf8');
+                comment += content + '\n\n---\n\n';
+              }
+              
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            }
+
+  promote:
+    name: Promote to GitOps
+    runs-on: ubuntu-latest
+    needs: [generate, diff]
+    if: inputs.enable_promotion && inputs.gitops_repo != ''
+    environment:
+      name: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download manifests
+        uses: actions/download-artifact@v4
+        with:
+          name: manifests-${{ inputs.app_name }}-${{ github.run_number }}
+          path: ./dist/
+
+      - name: Clone GitOps repository
+        env:
+          GITOPS_PAT: ${{ secrets.GITOPS_PAT }}
+        env:
+          GITOPS_REPO: ${{ inputs.gitops_repo }}
+        run: |
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
+
+          case "$GITOPS_REPO" in
+            *[!A-Za-z0-9._/-]* | /* | */../* | ../* | *..git* | *.git)
+              echo "Invalid gitops_repo input"
+              exit 1
+              ;;
+          esac
+
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: bearer ${GITOPS_PAT}" \
+            clone --depth 1 "https://github.com/${GITOPS_REPO}.git" gitops-repo
+
+      - name: Copy manifests to GitOps repo
+        env:
+          ENVIRONMENTS: ${{ inputs.environments }}
+          GITOPS_SUBDIR: ${{ inputs.gitops_subdir }}
+          APP_NAME: ${{ inputs.app_name }}
+        run: |
+          IFS=',' read -ra ENVS <<< "$ENVIRONMENTS"
+          for env in "${ENVS[@]}"; do
+            target_dir="gitops-repo/$GITOPS_SUBDIR/$env/$APP_NAME"
+            mkdir -p "$target_dir"
+            
+            # Copy environment-specific manifests
+            cp dist/"${env}"-*.yaml "$target_dir/" 2>/dev/null || true
+          done
+
+      - name: Commit and push changes
+        working-directory: gitops-repo
+        env:
+          GITOPS_PAT: ${{ secrets.GITOPS_PAT }}
+        run: |
+          git add .
+          
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Deploy ${{ inputs.app_name }} from ${{ github.repository }}@${{ github.sha }}"
+            git push origin main
+            echo "✅ Successfully promoted ${{ inputs.app_name }} to GitOps repository"
+          fi
